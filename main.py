@@ -421,3 +421,9 @@ def metricas_impacto():
         "kg_residuos_evitados": round((libros_totales + concretados) * 0.65, 2),
         "ahorro_estimado_mxn": concretados * 450
     }
+
+from fastapi.responses import FileResponse
+
+@app.get("/")
+def servir_frontend():
+    return FileResponse("index.html")
