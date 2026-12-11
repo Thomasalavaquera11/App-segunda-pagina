@@ -3,250 +3,271 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Segunda Página — Plataforma de Intercambio y Donación de Libros</title>
+  <title>📚 Segunda Página — Intercambio y Donación de Libros</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    #map { height: 340px; border-radius: 0.75rem; z-index: 1; }
-    .tab-active { border-bottom: 3px solid #0d9488; color: #0f766e; font-weight: 700; }
+    #map { height: 340px; border-radius: 1.25rem; z-index: 1; }
+    .glass { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); }
+    .tab-btn { transition: all .25s cubic-bezier(.4,0,.2,1); }
+    .tab-active { background: #15803d; color: #ffffff; font-weight: 700; box-shadow: 0 4px 12px -2px rgba(21,128,61,.35); }
+    .btn-dyn { transition: transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease, background-color .2s; }
+    .btn-dyn:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -4px rgba(20,83,45,.3); }
+    .btn-dyn:active { transform: scale(.96); }
+    .card-dyn { transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, border-color .25s; }
+    .card-dyn:hover { transform: translateY(-4px); box-shadow: 0 14px 26px -6px rgba(20,83,45,.14); border-color: #86efac; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes modalIn { from { opacity: 0; transform: scale(.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .anim-in { animation: fadeUp .3s ease-out both; }
+    .anim-modal { animation: modalIn .24s cubic-bezier(.16,1,.3,1) both; }
+    #reader video { border-radius: 0.75rem; object-fit: cover; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans">
+<body class="bg-gradient-to-br from-emerald-50 via-green-50/70 to-teal-50/60 text-green-950 font-sans min-h-screen selection:bg-green-200">
 
-  <!-- Barra Superior -->
-  <header class="bg-teal-700 text-white shadow-md sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-green-950 via-green-900 to-emerald-800 text-white shadow-xl sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="bg-white text-teal-700 font-extrabold px-3 py-1.5 rounded-lg text-lg tracking-tight">SP</div>
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-xl shadow-inner">🌱</div>
         <div>
-          <h1 class="text-xl font-bold leading-none">Segunda Página</h1>
-          <p class="text-xs text-teal-100">Economía Circular Bibliográfica · ODS 4 y ODS 12</p>
+          <h1 class="text-xl font-extrabold tracking-tight leading-none">Segunda Página</h1>
+          <p class="text-xs text-emerald-200/90 mt-0.5">"Donde tus libros encuentran un nuevo lector."</p>
         </div>
       </div>
-
-      <!-- Selector de Usuario Activo (Simulación de Sesión JWT) -->
-      <div class="flex items-center gap-3 bg-teal-800 px-3 py-1.5 rounded-lg text-sm">
-        <span class="text-teal-200">Sesión activa:</span>
-        <select id="userSelector" onchange="cambiarUsuario()" class="bg-teal-900 text-white font-semibold rounded px-2 py-1 border border-teal-600 focus:outline-none">
-        </select>
-        <span id="userBadge" class="text-xs bg-amber-400 text-slate-900 font-bold px-2 py-0.5 rounded-full">★ 4.9</span>
-      </div>
+      <div id="authHeaderBox" class="flex items-center gap-2"></div>
     </div>
 
-    <!-- Navegación por Casos de Uso -->
-    <nav class="bg-white text-slate-600 border-b border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-6 text-sm">
-        <button onclick="switchTab('catalogo')" id="tab-catalogo" class="py-3 whitespace-nowrap tab-active">CU_02 · Catálogo y Mapa GPS</button>
-        <button onclick="switchTab('publicar')" id="tab-publicar" class="py-3 whitespace-nowrap">CU_01 · Registrar Libro (ISBN)</button>
-        <button onclick="switchTab('transacciones')" id="tab-transacciones" class="py-3 whitespace-nowrap">CU_03/04 · Solicitudes y Calificación</button>
-        <button onclick="switchTab('instituciones')" id="tab-instituciones" class="py-3 whitespace-nowrap">CU_04 · Necesidades Institucionales</button>
-        <button onclick="switchTab('impacto')" id="tab-impacto" class="py-3 whitespace-nowrap">RF09 · Impacto ODS y Arquitectura</button>
+    <!-- Barra de Navegación Flotante -->
+    <nav class="glass border-b border-green-200/80 text-green-900">
+      <div class="max-w-7xl mx-auto px-4 py-2 flex overflow-x-auto gap-2 text-xs sm:text-sm">
+        <button onclick="switchTab('catalogo')" id="tab-catalogo" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap tab-active">🗺️ Catálogo y Mapa</button>
+        <button onclick="switchTab('publicar')" id="tab-publicar" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap hover:bg-green-100">📷 Registrar Libro</button>
+        <button onclick="switchTab('transacciones')" id="tab-transacciones" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap hover:bg-green-100">🤝 Solicitudes y QR</button>
+        <button onclick="switchTab('instituciones')" id="tab-instituciones" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap hover:bg-green-100">🏛️ Instituciones</button>
+        <button onclick="switchTab('impacto')" id="tab-impacto" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap hover:bg-green-100">🌍 Impacto ODS</button>
       </div>
     </nav>
   </header>
 
-  <!-- Banner de Estado de Conexión -->
+  <!-- MODAL DE INICIO DE SESIÓN / REGISTRO -->
+  <div id="authModal" onclick="if(event.target===this) closeAuthModal()" class="hidden fixed inset-0 z-50 bg-green-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-green-200 overflow-hidden anim-modal">
+      <div class="bg-gradient-to-r from-green-900 to-emerald-800 p-5 text-white flex justify-between items-start">
+        <div>
+          <h3 class="font-extrabold text-lg flex items-center gap-2">🔐 Acceso Institucional</h3>
+          <p id="authReason" class="text-xs text-green-200 mt-0.5">Inicia sesión para continuar.</p>
+        </div>
+        <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm transition">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 bg-green-50/80 p-1.5 m-4 mb-0 rounded-2xl border border-green-200/70 text-xs font-extrabold">
+        <button onclick="setAuthMode('login')" id="btnModeLogin" class="py-2 rounded-xl bg-white text-green-900 shadow-sm transition">Iniciar Sesión</button>
+        <button onclick="setAuthMode('register')" id="btnModeRegister" class="py-2 rounded-xl text-green-700 hover:text-green-900 transition">Crear Cuenta</button>
+      </div>
+
+      <!-- Login -->
+      <form id="formLogin" onsubmit="handleLogin(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-green-900 mb-1">Correo Institucional</label>
+          <input id="loginCorreo" type="email" required placeholder="usuario@comunidad.edu.mx" class="w-full bg-green-50/50 border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-green-600 transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-green-900 mb-1">Contraseña</label>
+          <input id="loginPass" type="password" required placeholder="••••••••" class="w-full bg-green-50/50 border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-green-600 transition" />
+        </div>
+        <button type="submit" class="btn-dyn w-full bg-gradient-to-r from-green-800 to-emerald-700 hover:from-green-900 hover:to-emerald-800 text-white font-extrabold py-3 rounded-xl text-sm shadow-md">Entrar a Segunda Página</button>
+      </form>
+
+      <!-- Registro -->
+      <form id="formRegister" onsubmit="handleRegister(event)" class="hidden p-5 space-y-3">
+        <input id="regNombre" required placeholder="👤 Nombre completo" class="w-full bg-green-50/50 border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-green-600" />
+        <input id="regCorreo" type="email" required placeholder="📧 Correo institucional (.edu.mx / .edu)" class="w-full bg-green-50/50 border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-green-600" />
+        <input id="regPass" type="password" required placeholder="🔑 Contraseña" class="w-full bg-green-50/50 border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-green-600" />
+        <select id="regTipo" onchange="$('instFields').classList.toggle('hidden', this.value !== 'Institucion')" class="w-full bg-green-50/50 border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600">
+          <option value="Estudiante">🎓 Estudiante</option>
+          <option value="Institucion">🏛️ Institución / Biblioteca</option>
+        </select>
+        <div id="instFields" class="hidden space-y-2 bg-green-50 p-3 rounded-xl border border-green-200">
+          <input id="regCct" placeholder="🏅 Clave CCT (Ej. 14PSU0045K)" class="w-full bg-white border border-green-300 rounded-lg px-3 py-1.5 text-xs" />
+          <input id="regDir" placeholder="📍 Dirección de recepción" class="w-full bg-white border border-green-300 rounded-lg px-3 py-1.5 text-xs" />
+        </div>
+        <button type="submit" class="btn-dyn w-full bg-gradient-to-r from-emerald-700 to-green-700 text-white font-extrabold py-3 rounded-xl text-sm shadow-md">Registrarme y Entrar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notificaciones Toast -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
   <div id="statusBanner" class="max-w-7xl mx-auto px-4 mt-3"></div>
 
   <main class="max-w-7xl mx-auto px-4 py-6">
 
-    <!-- ==================== SECCIÓN 1: CU_02 CATÁLOGO, GPS Y ALERTAS ==================== -->
-    <section id="view-catalogo" class="space-y-6">
+    <!-- 1. CATÁLOGO Y MAPA -->
+    <section id="view-catalogo" class="space-y-6 anim-in">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Filtros y Alertas -->
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-          <h2 class="font-bold text-lg text-slate-800">Buscar Libro Cercano (RF02 / RF03)</h2>
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Título, Autor, Materia o ISBN</label>
-            <input id="searchQuery" type="text" placeholder="Ej. Sommerville, Redes, Cálculo..." oninput="renderCatalogo()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Radio máximo GPS: <span id="radioVal" class="text-teal-700 font-bold">15 km</span></label>
-            <input id="searchRadio" type="range" min="1" max="50" value="15" oninput="document.getElementById('radioVal').innerText=this.value+' km'; renderCatalogo()" class="w-full accent-teal-600" />
-          </div>
-          <div class="pt-3 border-t border-slate-100">
-            <h3 class="font-semibold text-sm text-slate-700 mb-2">RF08 · Configurar Alerta de Disponibilidad</h3>
-            <div class="flex gap-2">
-              <input id="alertaInput" type="text" placeholder="Título o ISBN deseado..." class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
-              <button onclick="crearAlerta()" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold px-3 py-1.5 rounded-lg text-sm">Alertar</button>
+        <div class="glass p-5 rounded-3xl shadow-sm border border-green-200/80 space-y-4 flex flex-col justify-between">
+          <div class="space-y-4">
+            <h2 class="font-extrabold text-lg text-green-900 flex items-center gap-2">🔍 Buscar Libro Cercano</h2>
+            <input id="searchQuery" type="text" placeholder="Título, autor, materia o ISBN..." oninput="renderCatalogo()" class="w-full bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-green-600 outline-none shadow-inner" />
+            <div class="bg-green-50/90 p-3.5 rounded-2xl border border-green-200/70">
+              <div class="flex justify-between text-xs font-extrabold text-green-900 mb-1.5">
+                <span>📍 Radio GPS</span>
+                <span id="radioVal" class="bg-green-700 text-white px-2 py-0.5 rounded-full">15 km</span>
+              </div>
+              <input id="searchRadio" type="range" min="1" max="50" value="15" oninput="$('radioVal').innerText=this.value+' km'; renderCatalogo()" class="w-full accent-green-700 cursor-pointer" />
             </div>
-            <ul id="listaAlertas" class="mt-2 text-xs text-slate-500 space-y-1"></ul>
+          </div>
+
+          <div class="pt-4 border-t border-green-200/70">
+            <h3 class="font-bold text-sm text-green-900 mb-2">🔔 Alerta de Disponibilidad (RF08)</h3>
+            <div class="flex gap-2">
+              <input id="alertaInput" type="text" placeholder="Título o ISBN..." class="flex-1 bg-white border border-green-300 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-600" />
+              <button onclick="crearAlerta()" class="btn-dyn bg-green-700 hover:bg-green-800 text-white font-bold px-3.5 py-2 rounded-xl text-xs">➕ Alertar</button>
+            </div>
+            <ul id="listaAlertas" class="mt-2.5 text-xs text-green-800 space-y-1"></ul>
           </div>
         </div>
 
-        <!-- Mapa Interactivo -->
-        <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <div class="lg:col-span-2 glass p-5 rounded-3xl shadow-sm border border-green-200/80">
           <div class="flex justify-between items-center mb-3">
-            <h2 class="font-bold text-lg text-slate-800">Geolocalización de Ejemplares (Zapopan / Guadalajara)</h2>
-            <span class="text-xs bg-teal-50 text-teal-700 px-2.5 py-1 rounded-full font-medium">Fórmula Haversine Activa</span>
+            <h2 class="font-extrabold text-lg text-green-900">🗺️ Mapa Georreferenciado</h2>
+            <span class="text-xs bg-emerald-100 text-emerald-900 border border-emerald-300 px-3 py-1 rounded-full font-bold">📡 Haversine GPS</span>
           </div>
           <div id="map"></div>
         </div>
       </div>
 
-      <!-- Resultados del Catálogo -->
-      <div>
-        <h3 class="font-bold text-lg mb-3">Ejemplares Encontrados</h3>
-        <div id="gridLibros" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-green-950">📚 Ejemplares Disponibles</h3>
+        <span id="countLibros" class="text-xs font-bold bg-white border border-green-200 text-green-800 px-3 py-1 rounded-full"></span>
       </div>
+      <div id="gridLibros" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- ==================== SECCIÓN 2: CU_01 REGISTRAR LIBRO (ISBN + GPS) ==================== -->
-    <section id="view-publicar" class="hidden max-w-2xl mx-auto bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-      <h2 class="font-bold text-xl text-slate-800 mb-1">CU_01 · Publicar Libro para Donación o Intercambio</h2>
-      <p class="text-sm text-slate-500 mb-5">Escanea o escribe el ISBN para autocompletar metadatos desde OpenLibrary y vincular coordenadas GPS.</p>
+    <!-- 2. PUBLICAR LIBRO -->
+    <section id="view-publicar" class="hidden anim-in max-w-2xl mx-auto glass p-6 sm:p-8 rounded-3xl shadow-md border border-green-200">
+      <h2 class="font-extrabold text-2xl text-green-950 mb-1">📗 Publicar Libro</h2>
+      <p class="text-sm text-green-700 mb-5">Escanea el código de barras ISBN con tu cámara o ingrésalo para autocompletar.</p>
 
-      <div class="flex gap-2 mb-5">
-        <input id="pubIsbn" type="text" placeholder="Ej. 9780134494166 (Clean Architecture)" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        <button onclick="buscarISBN()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold">Autocompletar ISBN</button>
+      <div class="flex flex-wrap gap-2 mb-4">
+        <input id="pubIsbn" type="text" placeholder="Ej. 9780134494166" class="flex-1 min-w-[180px] bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600" />
+        <button type="button" onclick="toggleScanner()" id="btnCamara" class="btn-dyn bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5">📷 Escanear Cámara</button>
+        <button type="button" onclick="buscarISBN()" class="btn-dyn bg-green-900 hover:bg-green-950 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">🔍 Buscar ISBN</button>
+      </div>
+
+      <div id="scannerBox" class="hidden mb-5 bg-green-950 p-3.5 rounded-2xl border-2 border-emerald-500 shadow-inner">
+        <div class="flex justify-between items-center text-white text-xs mb-2 px-1">
+          <span class="font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span> Apunta al código de barras ISBN del libro</span>
+          <button type="button" onclick="stopScanner()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-2.5 py-1 rounded-lg">✕ Cerrar</button>
+        </div>
+        <div id="reader" class="w-full overflow-hidden rounded-xl bg-black"></div>
       </div>
 
       <form onsubmit="publicarLibro(event)" class="space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Título del Libro *</label>
-            <input id="pubTitulo" required type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Autor *</label>
-            <input id="pubAutor" required type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          </div>
+          <input id="pubTitulo" required placeholder="📖 Título del libro *" class="bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600" />
+          <input id="pubAutor" required placeholder="✍️ Autor *" class="bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600" />
         </div>
-
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Materia / Género *</label>
-            <input id="pubMateria" required type="text" value="Ingeniería / Sistemas" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <input id="pubMateria" required value="Ingeniería / Sistemas" class="bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600" />
+          <select id="pubEstado" class="bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600">
+            <option value="Excelente">✨ Excelente</option><option value="Bueno">👍 Bueno</option><option value="Aceptable">📘 Aceptable</option>
+          </select>
+          <select id="pubTipo" class="bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600">
+            <option value="Intercambio">🔄 Intercambio</option><option value="Donacion">🎁 Donación</option>
+          </select>
+        </div>
+        <div class="bg-green-100/70 p-3.5 rounded-2xl border border-green-200 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-extrabold text-green-900">📍 Coordenadas de entrega</span>
+            <button type="button" onclick="usarUbicacionActual()" class="text-xs font-bold text-emerald-800 hover:underline">🎯 Usar mi GPS actual</button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Estado Físico *</label>
-            <select id="pubEstado" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <option value="Excelente">Excelente</option>
-              <option value="Bueno">Bueno</option>
-              <option value="Aceptable">Aceptable</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Modalidad *</label>
-            <select id="pubTipo" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <option value="Intercambio">Intercambio (Trueque)</option>
-              <option value="Donacion">Donación Gratuita</option>
-            </select>
+          <div class="grid grid-cols-2 gap-3">
+            <input id="pubLat" type="number" step="any" value="20.6772" required class="bg-white border border-green-300 rounded-xl px-3 py-2 text-sm" />
+            <input id="pubLon" type="number" step="any" value="-103.3481" required class="bg-white border border-green-300 rounded-xl px-3 py-2 text-sm" />
           </div>
         </div>
-
-        <div class="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded-lg border border-slate-200">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Latitud GPS (-90 a 90)</label>
-            <input id="pubLat" type="number" step="any" value="20.6772" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Longitud GPS (-180 a 180)</label>
-            <input id="pubLon" type="number" step="any" value="-103.3481" required class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
-          </div>
-        </div>
-
-        <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-lg shadow-sm">
-          Guardar y Publicar en Catálogo
-        </button>
+        <button type="submit" class="btn-dyn w-full bg-gradient-to-r from-green-700 to-emerald-600 hover:from-green-800 hover:to-emerald-700 text-white font-extrabold py-3 rounded-xl shadow-md">🚀 Publicar en Catálogo</button>
       </form>
     </section>
 
-    <!-- ==================== SECCIÓN 3: CU_03/04 TRANSACCIONES Y ESTADOS UML ==================== -->
-    <section id="view-transacciones" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="font-bold text-lg text-slate-800 mb-1">Ciclo de Vida de Transacciones (Diagrama de Estados UML 3.1)</h2>
-        <p class="text-xs text-slate-500 mb-4">Flujo: <span class="font-semibold">Pendiente</span> → <span class="font-semibold">Aceptado (Genera QR)</span> → <span class="font-semibold">Concretado (Habilita Calificación)</span> o <span class="font-semibold">Cancelado / Inasistencia</span>.</p>
-        <div id="listaTransacciones" class="space-y-4"></div>
+    <!-- 3. TRANSACCIONES -->
+    <section id="view-transacciones" class="hidden anim-in glass p-6 rounded-3xl shadow-sm border border-green-200">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+        <div>
+          <h2 class="font-extrabold text-xl text-green-950">🔄 Ciclo de Vida de Solicitudes</h2>
+          <p class="text-xs text-green-700 mt-0.5">⏳ Pendiente → ✅ Aceptado (QR) → 🎉 Concretado (⭐ Calificar) | ❌ Cancelado</p>
+        </div>
       </div>
+      <div id="listaTransacciones" class="space-y-4"></div>
     </section>
 
-    <!-- ==================== SECCIÓN 4: CU_04 NECESIDADES INSTITUCIONALES ==================== -->
-    <section id="view-instituciones" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="font-bold text-lg text-slate-800 mb-2">Publicar Requerimiento (RF06)</h2>
-        <p class="text-xs text-slate-500 mb-4">Exclusivo para cuentas con rol <strong>Institución</strong> verificada (cambia la sesión arriba a <em>Biblioteca Central UAC</em> para probar el permiso).</p>
+    <!-- 4. INSTITUCIONES -->
+    <section id="view-instituciones" class="hidden anim-in grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="glass p-6 rounded-3xl shadow-sm border border-green-200 h-fit">
+        <h2 class="font-extrabold text-lg text-green-950 mb-1">🏛️ Requerimiento Institucional</h2>
+        <p class="text-xs text-green-700 mb-4">Requiere sesión con cuenta de <strong>Institución</strong> verificada.</p>
         <form onsubmit="publicarNecesidad(event)" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Libro Requerido</label>
-            <input id="necTitulo" required type="text" placeholder="Ej. Física Universitaria Sears" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Materia / Grado</label>
-            <input id="necMateria" required type="text" placeholder="Ciencias Básicas / Licenciatura" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Cantidad de Ejemplares</label>
-            <input id="necCantidad" required type="number" min="1" value="10" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg text-sm">
-            Publicar con Insignia Institucional
-          </button>
+          <input id="necTitulo" required placeholder="📚 Libro requerido" class="w-full bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600" />
+          <input id="necMateria" required placeholder="🎓 Materia / Grado" class="w-full bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600" />
+          <input id="necCantidad" required type="number" min="1" value="10" class="w-full bg-white border border-green-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600" />
+          <button type="submit" class="btn-dyn w-full bg-green-800 hover:bg-green-900 text-white font-bold py-2.5 rounded-xl text-sm">🏅 Publicar Demanda</button>
         </form>
       </div>
-
-      <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-        <h2 class="font-bold text-lg text-slate-800 mb-4">Demanda Bibliográfica de Escuelas y Bibliotecas</h2>
+      <div class="lg:col-span-2 glass p-6 rounded-3xl shadow-sm border border-green-200">
+        <h2 class="font-extrabold text-lg text-green-950 mb-4">📋 Necesidades de Escuelas y Bibliotecas</h2>
         <div id="listaNecesidades" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </section>
 
-    <!-- ==================== SECCIÓN 5: RF09 IMPACTO ODS & DATOS DEL ESTUDIO ==================== -->
-    <section id="view-impacto" class="hidden space-y-6">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-bold text-teal-600 uppercase">Libros en Economía Circular</p>
-          <p id="statLibros" class="text-3xl font-extrabold mt-1">3</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-bold text-indigo-600 uppercase">Intercambios Concretados</p>
-          <p id="statConcretados" class="text-3xl font-extrabold mt-1">0</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-bold text-emerald-600 uppercase">Residuos Evitados (ODS 12)</p>
-          <p id="statKg" class="text-3xl font-extrabold mt-1">1.95 kg</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-bold text-amber-600 uppercase">Ahorro Estudiantil (ODS 4)</p>
-          <p id="statAhorro" class="text-3xl font-extrabold mt-1">$0 MXN</p>
-        </div>
-      </div>
+    <!-- 5. IMPACTO ODS -->
+    <section id="view-impacto" class="hidden anim-in space-y-6">
+      <div id="gridStats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
-      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-        <h3 class="font-bold text-lg mb-3">Fundamentación Empírica del Proyecto (Encuesta n=26)</h3>
+      <div class="glass p-6 rounded-3xl border border-green-200 shadow-sm space-y-5">
+        <h3 class="font-extrabold text-lg text-green-950">💬 ¿Qué opinan nuestros usuarios?</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-          <div class="p-4 bg-slate-50 rounded-lg">
-            <span class="text-2xl font-extrabold text-teal-700">65.4%</span>
-            <p class="text-slate-600 mt-1">Dejó de comprar un libro por considerarlo demasiado caro.</p>
+          <div class="card-dyn p-4 bg-gradient-to-br from-green-100/80 to-emerald-50 rounded-2xl border border-green-200/70 flex flex-col justify-between">
+            <p class="text-green-950 leading-relaxed">"Conseguí el libro de Ingeniería de Software de Sommerville sin gastar ni un peso; lo intercambié por mi manual de Redes aquí mismo en el campus."</p>
+            <span class="text-xs font-extrabold text-green-800 mt-3">— Valeria Mendoza, Ing. en Sistemas</span>
           </div>
-          <div class="p-4 bg-slate-50 rounded-lg">
-            <span class="text-2xl font-extrabold text-teal-700">76.9%</span>
-            <p class="text-slate-600 mt-1">Tiene libros físicos acumulados en casa sin utilizar y dispuestos a donar/intercambiar.</p>
+          <div class="card-dyn p-4 bg-gradient-to-br from-green-100/80 to-emerald-50 rounded-2xl border border-green-200/70 flex flex-col justify-between">
+            <p class="text-green-950 leading-relaxed">"Tenía seis libros de semestres pasados juntando polvo en mi cuarto. Con el escáner ISBN los publiqué en dos minutos y ya entregué tres a chicos de nuevo ingreso."</p>
+            <span class="text-xs font-extrabold text-green-800 mt-3">— Diego Castellanos, Estudiante</span>
           </div>
-          <div class="p-4 bg-slate-50 rounded-lg">
-            <span class="text-2xl font-extrabold text-teal-700">19 Semanas</span>
-            <p class="text-slate-600 mt-1">Ruta crítica PERT (Caminos de Intercambio y Catálogo) con holgura de 4 semanas en GPS.</p>
+          <div class="card-dyn p-4 bg-gradient-to-br from-green-100/80 to-emerald-50 rounded-2xl border border-green-200/70 flex flex-col justify-between">
+            <p class="text-green-950 leading-relaxed">"Publicamos nuestra lista de libros de consulta para Cálculo y Bases de Datos y en la primera semana recibimos cuatro ejemplares donados en excelente estado."</p>
+            <span class="text-xs font-extrabold text-green-800 mt-3">— Coordinación de Biblioteca, Plantel Zapopan</span>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-green-200/70">
+          <h4 class="font-extrabold text-sm text-green-900 uppercase tracking-wide mb-3">📊 Validación Empírica del Proyecto (Encuesta n=26)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div class="p-4 bg-white rounded-2xl border border-green-200"><span class="text-2xl font-black text-green-800">💸 65.4%</span><p class="text-green-900 mt-1">Dejó de comprar un libro por su alto costo.</p></div>
+            <div class="p-4 bg-white rounded-2xl border border-green-200"><span class="text-2xl font-black text-green-800">📦 76.9%</span><p class="text-green-900 mt-1">Posee libros sin usar dispuestos a donar o intercambiar.</p></div>
+            <div class="p-4 bg-white rounded-2xl border border-green-200"><span class="text-2xl font-black text-green-800">⏱️ 19 Semanas</span><p class="text-green-900 mt-1">Ruta crítica PERT con 4 semanas de holgura en GPS.</p></div>
           </div>
         </div>
       </div>
     </section>
-
   </main>
 
   <script>
-  const API_URL = `${window.location.origin}/api`;
-    let useBackend = false;
+    const $ = id => document.getElementById(id), API = `${window.location.origin}/api`;
+    let useBackend = false, map, markersLayer, html5QrCode = null, isScanning = false, pendingAction = null;
 
-    // Estado local de respaldo (Instancias exactas del Diagrama de Objetos 2.7 del PDF)
     const state = {
-      currentUserId: 102,
-      userLat: 20.6767,
-      userLon: -103.3475,
-      usuarios: [
-        { id_usuario: 101, nombre: "Stephany Ramírez", correo: "stephany.ramirez@comunidad.edu.mx", tipo_usuario: "Estudiante", reputacion_promedio: 4.9, inasistencias: 0, cuenta_bloqueada: false },
-        { id_usuario: 102, nombre: "Ana Gómez", correo: "ana.gomez@comunidad.edu.mx", tipo_usuario: "Estudiante", reputacion_promedio: 5.0, inasistencias: 0, cuenta_bloqueada: false },
-        { id_usuario: 103, nombre: "Biblioteca Central UAC", correo: "biblioteca@comunidad.edu.mx", tipo_usuario: "Institucion", reputacion_promedio: 5.0, inasistencias: 0, cuenta_bloqueada: false }
+      currentUser: JSON.parse(localStorage.getItem("sp_user") || "null"),
+      lat: 20.6767, lon: -103.3475,
+      usuarios: JSON.parse(localStorage.getItem("sp_users") || "null") || [
+        { id_usuario: 101, nombre: "Stephany Ramírez", correo: "stephany.ramirez@comunidad.edu.mx", pass: "hash123", tipo_usuario: "Estudiante", reputacion_promedio: 4.9, inasistencias: 0, cuenta_bloqueada: false },
+        { id_usuario: 102, nombre: "Ana Gómez", correo: "ana.gomez@comunidad.edu.mx", pass: "hash123", tipo_usuario: "Estudiante", reputacion_promedio: 5.0, inasistencias: 0, cuenta_bloqueada: false },
+        { id_usuario: 103, nombre: "Biblioteca Central UAC", correo: "biblioteca@comunidad.edu.mx", pass: "hash123", tipo_usuario: "Institucion", reputacion_promedio: 5.0, inasistencias: 0, cuenta_bloqueada: false }
       ],
       libros: [
         { id_libro: 501, isbn: "978-607-31-0174-8", titulo: "Ingeniería de Software", autor: "Ian Sommerville", materia_genero: "Ingeniería / Sistemas", estado_fisico: "Excelente", tipo_transaccion: "Intercambio", disponibilidad: true, latitud: 20.6767, longitud: -103.3475, id_propietario: 101 },
@@ -254,408 +275,320 @@
         { id_libro: 509, isbn: "978-607-15-0322-0", titulo: "Cálculo de una Variable", autor: "James Stewart", materia_genero: "Matemáticas", estado_fisico: "Bueno", tipo_transaccion: "Donacion", disponibilidad: true, latitud: 20.6750, longitud: -103.3460, id_propietario: 101 }
       ],
       transacciones: [],
-      necesidades: [
-        { id_necesidad: 1, nombre_oficial: "Biblioteca Universidad Cuauhtémoc", clave_cct_registro: "14PSU0045K", titulo_requerido: "Fundamentos de Bases de Datos", materia_genero: "Ingeniería / Sistemas", cantidad_requerida: 5, estatus_necesidad: "Activa" }
-      ],
+      necesidades: [{ nombre_oficial: "Biblioteca Universidad Cuauhtémoc", clave_cct_registro: "14PSU0045K", titulo_requerido: "Fundamentos de Bases de Datos", materia_genero: "Ingeniería / Sistemas", cantidad_requerida: 5 }],
       alertas: []
     };
 
-    let map, markersLayer;
+    const toast = (msg, ok = true) => {
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs font-bold border anim-in ${ok ? "bg-green-900 text-white border-emerald-500" : "bg-red-700 text-white border-red-400"}`;
+      el.innerText = msg;
+      $("toastBox").appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    };
 
-    async function init() {
+    const api = (path, opts) => fetch(`${API}${path}`, { headers: { "Content-Type": "application/json" }, ...opts }).then(async r => {
+      if (!r.ok) throw new Error((await r.json()).detail || "Error API");
+      return r.json();
+    });
+
+    const haversine = (la1, lo1, la2, lo2) => {
+      const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
+      const a = Math.sin(dLa/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)**2;
+      return +(12742 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2);
+    };
+
+    // ================= AUTENTICACIÓN =================
+    const requireAuth = (reason, cb) => {
+      if (state.currentUser) return cb();
+      pendingAction = cb;
+      $("authReason").innerText = reason;
+      $("authModal").classList.remove("hidden");
+    };
+
+    const closeAuthModal = () => { $("authModal").classList.add("hidden"); pendingAction = null; };
+
+    function setAuthMode(mode) {
+      const isLogin = mode === "login";
+      $("formLogin").classList.toggle("hidden", !isLogin);
+      $("formRegister").classList.toggle("hidden", isLogin);
+      $("btnModeLogin").className = isLogin ? "py-2 rounded-xl bg-white text-green-900 shadow-sm transition" : "py-2 rounded-xl text-green-700 hover:text-green-900 transition";
+      $("btnModeRegister").className = !isLogin ? "py-2 rounded-xl bg-white text-green-900 shadow-sm transition" : "py-2 rounded-xl text-green-700 hover:text-green-900 transition";
+    }
+
+    async function completeAuth(user) {
+      state.currentUser = user;
+      localStorage.setItem("sp_user", JSON.stringify(user));
+      $("authModal").classList.add("hidden");
+      toast(`👋 Bienvenido, ${user.nombre}`);
+      await refreshAll();
+      if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const correo = $("loginCorreo").value.trim().toLowerCase(), contrasena = $("loginPass").value;
       try {
-        const res = await fetch(`${API_URL}/usuarios`);
-        if (res.ok) {
-          useBackend = true;
-          state.usuarios = await res.json();
-          showBanner("Conectado al Backend FastAPI (PostgreSQL/SQLite) en tiempo real.", "bg-emerald-100 text-emerald-800 border-emerald-300");
-        }
-      } catch (e) {
-        showBanner("Modo Demo Interactivo Local activo (puedes iniciar uvicorn main:app para persistencia en BD).", "bg-amber-100 text-amber-800 border-amber-300");
+        if (useBackend) return completeAuth((await api("/usuarios/login", { method: "POST", body: JSON.stringify({ correo, contrasena }) })).usuario);
+        const found = state.usuarios.find(u => u.correo.toLowerCase() === correo && u.pass === contrasena);
+        if (!found) return toast("❌ Correo o contraseña incorrectos.", false);
+        completeAuth(found);
+      } catch (err) { toast(err.message, false); }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const payload = { nombre: $("regNombre").value.trim(), correo: $("regCorreo").value.trim().toLowerCase(), contrasena: $("regPass").value, tipo_usuario: $("regTipo").value, clave_cct_registro: $("regCct").value, direccion_fisica: $("regDir").value };
+      if (!/^[\w\.-]+@([\w-]+\.)+(edu\.mx|edu)$/.test(payload.correo)) return toast("⚠️ Usa un correo institucional (.edu.mx / .edu).", false);
+      try {
+        if (useBackend) return completeAuth((await api("/usuarios/registro", { method: "POST", body: JSON.stringify(payload) })).usuario);
+        if (state.usuarios.some(u => u.correo === payload.correo)) return toast("⚠️ Ese correo ya está registrado.", false);
+        const nuevo = { id_usuario: Date.now(), nombre: payload.nombre, correo: payload.correo, pass: payload.contrasena, tipo_usuario: payload.tipo_usuario, reputacion_promedio: 5.0, inasistencias: 0, cuenta_bloqueada: false };
+        state.usuarios.push(nuevo);
+        localStorage.setItem("sp_users", JSON.stringify(state.usuarios));
+        completeAuth(nuevo);
+      } catch (err) { toast(err.message, false); }
+    }
+
+    function logout() {
+      state.currentUser = null;
+      localStorage.removeItem("sp_user");
+      toast("👋 Sesión cerrada");
+      switchTab("catalogo");
+      refreshAll();
+    }
+
+    function renderAuthHeader() {
+      const u = state.currentUser;
+      if (!u) {
+        $("authHeaderBox").innerHTML = `<button onclick="requireAuth('Inicia sesión con tu cuenta institucional.', refreshAll)" class="btn-dyn bg-emerald-200 hover:bg-white text-green-950 font-extrabold px-4 py-2 rounded-xl text-xs shadow">🔐 Iniciar Sesión</button>`;
+        return;
       }
-      initMap();
-      renderUserSelector();
+      const blk = u.cuenta_bloqueada || u.inasistencias >= 3;
+      $("authHeaderBox").innerHTML = `
+        <div class="flex items-center gap-2 bg-green-950/75 px-3.5 py-1.5 rounded-2xl text-xs border border-emerald-500/30">
+          <span class="font-bold text-green-50">👤 ${u.nombre} <span class="text-emerald-300">(${u.tipo_usuario})</span></span>
+          <span class="font-extrabold px-2 py-0.5 rounded-full ${blk ? 'bg-red-600 text-white' : 'bg-emerald-300 text-green-950'}">${blk ? '🚫 BLOQUEADO' : `⭐ ${u.reputacion_promedio} · ⚠️ ${u.inasistencias}/3`}</span>
+          <button onclick="logout()" class="ml-1 text-emerald-300 hover:text-red-300 font-bold transition" title="Cerrar sesión">🚪 Salir</button>
+        </div>`;
+    }
+
+    // ================= INICIALIZACIÓN Y NAVEGACIÓN =================
+    async function init() {
+      try { state.usuarios = await api("/usuarios"); useBackend = true; } catch {}
+      $("statusBanner").innerHTML = `<div class="border px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-2 ${useBackend ? 'bg-green-100/90 text-green-900 border-green-300' : 'bg-emerald-100/80 text-emerald-900 border-emerald-300'}">${useBackend ? '🟢 Conectado al Backend FastAPI en tiempo real.' : '🌿 Modo Interactivo Local activo.'}</div>`;
+      map = L.map("map").setView([state.lat, state.lon], 15);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
       await refreshAll();
     }
 
-    function showBanner(msg, classes) {
-      document.getElementById("statusBanner").innerHTML = `<div class="border px-4 py-2 rounded-lg text-xs font-medium ${classes}">${msg}</div>`;
-    }
-
-    function initMap() {
-      map = L.map('map').setView([state.userLat, state.userLon], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap'
-      }).addTo(map);
-      markersLayer = L.layerGroup().addTo(map);
-    }
-
-    function haversine(lat1, lon1, lat2, lon2) {
-      const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-      return +(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))).toFixed(2);
-    }
-
-    function renderUserSelector() {
-      const sel = document.getElementById("userSelector");
-      sel.innerHTML = state.usuarios.map(u => 
-        `<option value="${u.id_usuario}" ${u.id_usuario == state.currentUserId ? 'selected' : ''}>${u.nombre} (${u.tipo_usuario})</option>`
-      ).join("");
-      updateUserBadge();
-    }
-
-    function cambiarUsuario() {
-      state.currentUserId = parseInt(document.getElementById("userSelector").value);
-      updateUserBadge();
-      renderCatalogo();
-      renderTransacciones();
-    }
-
-    function updateUserBadge() {
-      const u = state.usuarios.find(x => x.id_usuario === state.currentUserId);
-      const badge = document.getElementById("userBadge");
-      if (u.cuenta_bloqueada || u.inasistencias >= 3) {
-        badge.className = "text-xs bg-red-600 text-white font-bold px-2 py-0.5 rounded-full";
-        badge.innerText = `BLOQUEADO (${u.inasistencias} faltas)`;
-      } else {
-        badge.className = "text-xs bg-amber-400 text-slate-900 font-bold px-2 py-0.5 rounded-full";
-        badge.innerText = `★ ${u.reputacion_promedio} · Faltas: ${u.inasistencias}/3`;
-      }
-    }
-
     async function refreshAll() {
-      if (useBackend) {
-        state.usuarios = await (await fetch(`${API_URL}/usuarios`)).json();
-        state.libros = await (await fetch(`${API_URL}/libros?solo_disponibles=false`)).json();
-        state.transacciones = await (await fetch(`${API_URL}/transacciones`)).json();
-        state.necesidades = await (await fetch(`${API_URL}/necesidades`)).json();
-      }
-      renderUserSelector();
-      renderCatalogo();
-      renderTransacciones();
-      renderNecesidades();
-      renderImpacto();
+      if (useBackend) [state.usuarios, state.libros, state.transacciones, state.necesidades] = await Promise.all([api("/usuarios"), api("/libros?solo_disponibles=false"), api("/transacciones"), api("/necesidades")]);
+      if (state.currentUser) state.currentUser = state.usuarios.find(x => x.id_usuario === state.currentUser.id_usuario) || state.currentUser;
+      renderAuthHeader(); renderCatalogo(); renderTransacciones(); renderNecesidades(); renderImpacto();
     }
 
     function switchTab(tab) {
-      ['catalogo', 'publicar', 'transacciones', 'instituciones', 'impacto'].forEach(t => {
-        document.getElementById(`view-${t}`).classList.add('hidden');
-        document.getElementById(`tab-${t}`).classList.remove('tab-active');
-      });
-      document.getElementById(`view-${tab}`).classList.remove('hidden');
-      document.getElementById(`tab-${tab}`).classList.add('tab-active');
-      if (tab === 'catalogo' && map) setTimeout(() => map.invalidateSize(), 150);
+      const go = () => {
+        if (tab !== "publicar" && isScanning) stopScanner();
+        ["catalogo", "publicar", "transacciones", "instituciones", "impacto"].forEach(t => {
+          $(`view-${t}`).classList.toggle("hidden", t !== tab);
+          $(`tab-${t}`).classList.toggle("tab-active", t === tab);
+        });
+        if (tab === "catalogo" && map) setTimeout(() => map.invalidateSize(), 150);
+        if (tab === "impacto") renderImpacto();
+      };
+      if (tab === "publicar") return requireAuth("Inicia sesión para registrar un libro en el catálogo.", go);
+      if (tab === "transacciones") return requireAuth("Inicia sesión para ver y gestionar tus intercambios.", go);
+      go();
     }
 
-    function renderCatalogo() {
-      const q = document.getElementById("searchQuery").value.toLowerCase();
-      const radio = parseFloat(document.getElementById("searchRadio").value);
-      const grid = document.getElementById("gridLibros");
-      markersLayer.clearLayers();
-
-      const filtrados = state.libros.filter(l => {
-        const dist = haversine(state.userLat, state.userLon, l.latitud, l.longitud);
-        l.distancia_km = dist;
-        const match = l.titulo.toLowerCase().includes(q) || l.autor.toLowerCase().includes(q) || l.materia_genero.toLowerCase().includes(q) || l.isbn.includes(q);
-        return match && dist <= radio;
-      });
-
-      if (filtrados.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white p-6 rounded-xl border border-dashed border-slate-300 text-center text-slate-500">
-          No hay ejemplares disponibles con esos filtros. Amplía el radio GPS o configura una alerta arriba.
-        </div>`;
-        return;
+    // ================= ESCÁNER DE CÁMARA ISBN =================
+    async function toggleScanner() {
+      if (isScanning) return stopScanner();
+      $("scannerBox").classList.remove("hidden");
+      $("btnCamara").innerHTML = "⏹️ Detener Cámara";
+      html5QrCode = new Html5Qrcode("reader");
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 12, qrbox: { width: 260, height: 110 }, formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8] },
+          async (decodedText) => {
+            $("pubIsbn").value = decodedText.trim();
+            toast(`📷 ISBN detectado: ${decodedText.trim()}`);
+            await stopScanner();
+            await buscarISBN();
+          }
+        );
+        isScanning = true;
+      } catch {
+        $("scannerBox").classList.add("hidden");
+        $("btnCamara").innerHTML = "📷 Escanear Cámara";
+        toast("⚠️ No se pudo acceder a la cámara. Verifica permisos o HTTPS.", false);
       }
+    }
 
-      grid.innerHTML = filtrados.map(l => {
-        const prop = state.usuarios.find(u => u.id_usuario === l.id_propietario) || { nombre: l.propietario_nombre, reputacion_promedio: 5.0 };
-        if (l.disponibilidad) {
-          L.marker([l.latitud, l.longitud]).addTo(markersLayer)
-            .bindPopup(`<b>${l.titulo}</b><br>${l.tipo_transaccion} · ${l.distancia_km} km`);
-        }
+    async function stopScanner() {
+      if (html5QrCode && isScanning) { await html5QrCode.stop().catch(() => {}); html5QrCode.clear(); }
+      isScanning = false;
+      $("scannerBox").classList.add("hidden");
+      $("btnCamara").innerHTML = "📷 Escanear Cámara";
+    }
 
-        const esPropio = l.id_propietario === state.currentUserId;
-        let btnHtml = "";
-        if (!l.disponibilidad) {
-          btnHtml = `<span class="block text-center w-full py-2 rounded-lg bg-slate-200 text-slate-500 text-xs font-bold">En Proceso de Entrega</span>`;
-        } else if (esPropio) {
-          btnHtml = `<span class="block text-center w-full py-2 rounded-lg bg-teal-50 text-teal-700 text-xs font-semibold">Tu ejemplar publicado</span>`;
-        } else {
-          btnHtml = `<button onclick="solicitarLibro(${l.id_libro})" class="w-full py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition">
-            Solicitar ${l.tipo_transaccion}
-          </button>`;
-        }
+    const usarUbicacionActual = () => navigator.geolocation?.getCurrentPosition(
+      p => { $("pubLat").value = p.coords.latitude.toFixed(5); $("pubLon").value = p.coords.longitude.toFixed(5); toast("🎯 Ubicación GPS actualizada"); },
+      () => toast("⚠️ No se pudo obtener el GPS del navegador.", false)
+    );
 
-        return `
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
-            <div>
-              <div class="flex justify-between items-start gap-2 mb-2">
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${l.tipo_transaccion === 'Donacion' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">
-                  ${l.tipo_transaccion}
-                </span>
-                <span class="text-xs text-slate-500 font-medium">📍 ${l.distancia_km} km</span>
-              </div>
-              <h4 class="font-bold text-slate-900 text-base leading-snug">${l.titulo}</h4>
-              <p class="text-xs text-slate-500 mb-3">${l.autor} · ISBN: ${l.isbn}</p>
-              <div class="text-xs space-y-1 text-slate-600 bg-slate-50 p-2.5 rounded-lg mb-4">
-                <p><strong>Materia:</strong> ${l.materia_genero}</p>
-                <p><strong>Estado físico:</strong> ${l.estado_fisico}</p>
-                <p><strong>Propietario:</strong> ${prop.nombre} (★ ${prop.reputacion_promedio})</p>
-              </div>
+    // ================= CATÁLOGO, LIBROS Y TRANSACCIONES =================
+    function renderCatalogo() {
+      const q = $("searchQuery").value.toLowerCase(), rad = +$("searchRadio").value, uid = state.currentUser?.id_usuario;
+      markersLayer.clearLayers();
+      const list = state.libros.filter(l => {
+        l.dist = haversine(state.lat, state.lon, l.latitud, l.longitud);
+        return l.dist <= rad && [l.titulo, l.autor, l.materia_genero, l.isbn].some(v => v.toLowerCase().includes(q));
+      });
+      $("countLibros").innerText = `${list.length} resultado${list.length === 1 ? "" : "s"}`;
+      $("gridLibros").innerHTML = list.length ? list.map(l => {
+        const prop = state.usuarios.find(u => u.id_usuario === l.id_propietario) || { nombre: l.propietario_nombre, reputacion_promedio: 5 };
+        if (l.disponibilidad) L.marker([l.latitud, l.longitud]).addTo(markersLayer).bindPopup(`📖 <b>${l.titulo}</b><br>${l.tipo_transaccion} · 📍 ${l.dist} km`);
+        const btn = !l.disponibilidad ? `<span class="block text-center py-2.5 rounded-xl bg-amber-100/80 text-amber-900 text-xs font-bold">⏳ En Proceso de Entrega</span>`
+          : l.id_propietario === uid ? `<span class="block text-center py-2.5 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-bold">📌 Tu ejemplar publicado</span>`
+          : `<button onclick="solicitarLibro(${l.id_libro})" class="btn-dyn w-full py-2.5 rounded-xl bg-gradient-to-r from-green-700 to-emerald-600 text-white text-sm font-bold">🤝 Solicitar ${l.tipo_transaccion}</button>`;
+        return `<div class="card-dyn bg-white p-5 rounded-3xl shadow-sm border border-green-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center mb-2.5">
+              <span class="text-xs font-extrabold px-3 py-1 rounded-full ${l.tipo_transaccion === 'Donacion' ? 'bg-green-200 text-green-950' : 'bg-emerald-100 text-emerald-900'}">${l.tipo_transaccion === 'Donacion' ? '🎁 Donación' : '🔄 Intercambio'}</span>
+              <span class="text-xs text-green-800 bg-green-50 px-2.5 py-0.5 rounded-full font-bold">📍 ${l.dist} km</span>
             </div>
-            ${btnHtml}
-          </div>
-        `;
-      }).join("");
+            <h4 class="font-extrabold text-green-950 text-base leading-snug">${l.titulo}</h4>
+            <p class="text-xs text-green-700 mt-0.5 mb-3">✍️ ${l.autor} · ISBN: ${l.isbn}</p>
+            <div class="text-xs space-y-1.5 text-green-900 bg-green-50/90 p-3.5 rounded-2xl mb-4 border border-green-100">
+              <p>🏷️ <b>Materia:</b> ${l.materia_genero}</p><p>✨ <b>Estado:</b> ${l.estado_fisico}</p><p>👤 <b>Propietario:</b> ${prop.nombre} (⭐ ${prop.reputacion_promedio})</p>
+            </div>
+          </div>${btn}</div>`;
+      }).join("") : `<div class="col-span-full glass p-8 rounded-3xl border-2 border-dashed border-green-300 text-center text-green-800 font-semibold">😕 Sin resultados en este radio. Amplía el GPS o crea una alerta 🔔.</div>`;
     }
 
     async function buscarISBN() {
-      const isbn = document.getElementById("pubIsbn").value.trim();
-      if (!isbn) return alert("Ingresa un código ISBN");
+      const isbn = $("pubIsbn").value.replace(/-/g, "").trim();
+      if (!isbn) return toast("Ingresa o escanea un código ISBN", false);
       try {
-        const clean = isbn.replace(/-/g, "");
-        const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${clean}&format=json&jscmd=data`);
-        const data = await res.json();
-        const info = data[`ISBN:${clean}`];
-        if (info) {
-          document.getElementById("pubTitulo").value = info.title || "";
-          document.getElementById("pubAutor").value = (info.authors || []).map(a => a.name).join(", ");
-          alert("Metadatos recuperados de OpenLibrary.");
-        } else {
-          alert("Flujo Alterno CU_01: ISBN no reconocido automáticamente. Ingresa título y autor manualmente.");
-        }
-      } catch {
-        alert("Sin conexión a OpenLibrary; completa los campos manualmente.");
-      }
+        const data = await (await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`)).json();
+        const info = data[`ISBN:${isbn}`];
+        if (!info) return toast(`⚠️ ISBN (${isbn}) no figura en OpenLibrary; ingrésalo manualmente.`, false);
+        $("pubTitulo").value = info.title || "";
+        $("pubAutor").value = (info.authors || []).map(a => a.name).join(", ");
+        if (info.subjects?.[0]?.name) $("pubMateria").value = info.subjects[0].name;
+        toast("✅ Datos del libro autocompletados");
+      } catch { toast("⚠️ Sin conexión a OpenLibrary.", false); }
     }
 
-    async function publicarLibro(e) {
+    function publicarLibro(e) {
       e.preventDefault();
-      const nuevo = {
-        isbn: document.getElementById("pubIsbn").value || "978-000-00-0000-0",
-        titulo: document.getElementById("pubTitulo").value,
-        autor: document.getElementById("pubAutor").value,
-        materia_genero: document.getElementById("pubMateria").value,
-        estado_fisico: document.getElementById("pubEstado").value,
-        tipo_transaccion: document.getElementById("pubTipo").value,
-        latitud: parseFloat(document.getElementById("pubLat").value),
-        longitud: parseFloat(document.getElementById("pubLon").value),
-        id_propietario: state.currentUserId
-      };
-
-      if (useBackend) {
-        await fetch(`${API_URL}/libros`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(nuevo) });
-        await refreshAll();
-      } else {
-        nuevo.id_libro = Date.now();
-        nuevo.disponibilidad = true;
-        state.libros.push(nuevo);
-        renderCatalogo();
-        renderImpacto();
-      }
-      e.target.reset();
-      switchTab("catalogo");
+      requireAuth("Inicia sesión para publicar tu libro.", async () => {
+        const nuevo = { isbn: $("pubIsbn").value || "978-000-00-0000-0", titulo: $("pubTitulo").value, autor: $("pubAutor").value, materia_genero: $("pubMateria").value, estado_fisico: $("pubEstado").value, tipo_transaccion: $("pubTipo").value, latitud: +$("pubLat").value, longitud: +$("pubLon").value, id_propietario: state.currentUser.id_usuario };
+        if (useBackend) await api("/libros", { method: "POST", body: JSON.stringify(nuevo) });
+        else state.libros.push({ ...nuevo, id_libro: Date.now(), disponibilidad: true });
+        e.target.reset(); toast("🚀 Libro publicado en el catálogo"); await refreshAll(); switchTab("catalogo");
+      });
     }
 
-    async function solicitarLibro(idLibro) {
-      const user = state.usuarios.find(u => u.id_usuario === state.currentUserId);
-      if (user.cuenta_bloqueada || user.inasistencias >= 3) {
-        return alert("Regla de Negocio 3: Cuenta bloqueada por acumular 3 inasistencias.");
-      }
-      const libro = state.libros.find(l => l.id_libro === idLibro);
-      if (!libro || !libro.disponibilidad) {
-        return alert("Flujo Alterno CU_03: El ejemplar ya fue apartado por otro usuario.");
-      }
-
-      if (useBackend) {
-        const res = await fetch(`${API_URL}/transacciones`, {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({ id_libro_solicitado: idLibro, id_solicitante: state.currentUserId })
-        });
-        if (!res.ok) return alert((await res.json()).detail);
-        await refreshAll();
-      } else {
-        libro.disponibilidad = false;
-        const prop = state.usuarios.find(u => u.id_usuario === libro.id_propietario);
-        state.transacciones.unshift({
-          id_transaccion: Math.floor(900 + Math.random() * 99),
-          id_libro_solicitado: idLibro,
-          libro_titulo: libro.titulo,
-          tipo_transaccion: libro.tipo_transaccion,
-          id_solicitante: state.currentUserId,
-          solicitante_nombre: user.nombre,
-          id_propietario: libro.id_propietario,
-          propietario_nombre: prop.nombre,
-          estatus: "Pendiente",
-          codigo_qr: null,
-          calificado: false
-        });
-        renderCatalogo();
-        renderTransacciones();
-      }
-      switchTab("transacciones");
+    function solicitarLibro(idLibro) {
+      requireAuth("Inicia sesión para solicitar un intercambio o donación.", async () => {
+        const u = state.currentUser, l = state.libros.find(x => x.id_libro === idLibro);
+        if (l.id_propietario === u.id_usuario) return toast("📌 Este ejemplar ya es tuyo.", false);
+        if (u.cuenta_bloqueada || u.inasistencias >= 3) return toast("🚫 Cuenta bloqueada por 3 inasistencias.", false);
+        if (!l?.disponibilidad) return toast("⚠️ Ejemplar ya apartado.", false);
+        if (useBackend) { try { await api("/transacciones", { method: "POST", body: JSON.stringify({ id_libro_solicitado: idLibro, id_solicitante: u.id_usuario }) }); } catch (err) { return toast(err.message, false); } }
+        else {
+          l.disponibilidad = false;
+          state.transacciones.unshift({ id_transaccion: Math.floor(900 + Math.random()*99), id_libro_solicitado: idLibro, libro_titulo: l.titulo, tipo_transaccion: l.tipo_transaccion, id_solicitante: u.id_usuario, solicitante_nombre: u.nombre, id_propietario: l.id_propietario, propietario_nombre: state.usuarios.find(x => x.id_usuario === l.id_propietario).nombre, estatus: "Pendiente", codigo_qr: null, calificado: false });
+        }
+        toast("🤝 Solicitud enviada correctamente"); await refreshAll(); switchTab("transacciones");
+      });
     }
 
-    async function accionTx(idTx, accion, infractorId = null) {
-      if (useBackend) {
-        let url = `${API_URL}/transacciones/${idTx}/${accion}`;
-        if (infractorId) url += `?id_usuario_infractor=${infractorId}`;
-        await fetch(url, { method: "PUT" });
-        await refreshAll();
-        return;
+    async function accionTx(idTx, acc, infId = null) {
+      if (useBackend) await api(`/transacciones/${idTx}/${acc}${infId ? `?id_usuario_infractor=${infId}` : ""}`, { method: "PUT" });
+      else {
+        const tx = state.transacciones.find(t => t.id_transaccion === idTx), l = state.libros.find(x => x.id_libro === tx.id_libro_solicitado);
+        if (acc === "aceptar") { tx.estatus = "Aceptado"; tx.codigo_qr = `SP-QR-${idTx}-OK`; }
+        else if (acc === "confirmar-entrega") tx.estatus = "Concretado";
+        else { tx.estatus = "Cancelado"; l.disponibilidad = true; if (acc === "inasistencia") { const u = state.usuarios.find(x => x.id_usuario === infId); if (++u.inasistencias >= 3) u.cuenta_bloqueada = true; } }
       }
-
-      const tx = state.transacciones.find(t => t.id_transaccion === idTx);
-      const libro = state.libros.find(l => l.id_libro === tx.id_libro_solicitado);
-      if (accion === "aceptar") {
-        tx.estatus = "Aceptado";
-        tx.codigo_qr = `SP-QR-${idTx}-OK`;
-      } else if (accion === "confirmar-entrega") {
-        tx.estatus = "Concretado";
-      } else if (accion === "cancelar") {
-        tx.estatus = "Cancelado";
-        libro.disponibilidad = true;
-      } else if (accion === "inasistencia") {
-        tx.estatus = "Cancelado";
-        libro.disponibilidad = true;
-        const u = state.usuarios.find(x => x.id_usuario === infractorId);
-        u.inasistencias += 1;
-        if (u.inasistencias >= 3) u.cuenta_bloqueada = true;
-        updateUserBadge();
-      }
-      renderCatalogo();
-      renderTransacciones();
-      renderImpacto();
+      toast("✅ Estado de solicitud actualizado"); await refreshAll();
     }
 
-    async function calificarTx(idTx, idReceptor) {
-      const estrellas = parseInt(prompt("Califica la experiencia (1 a 5 estrellas):", "5"));
-      if (!estrellas || estrellas < 1 || estrellas > 5) return;
-      const comentario = prompt("Comentario opcional:", "Excelente estado y entrega puntual.");
-
-      if (useBackend) {
-        await fetch(`${API_URL}/calificaciones`, {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({ id_transaccion: idTx, id_emisor: state.currentUserId, id_receptor: idReceptor, puntuacion: estrellas, comentario })
-        });
-        await refreshAll();
-      } else {
-        const u = state.usuarios.find(x => x.id_usuario === idReceptor);
-        u.reputacion_promedio = +((u.reputacion_promedio + estrellas) / 2).toFixed(2);
-        const tx = state.transacciones.find(t => t.id_transaccion === idTx);
-        tx.calificado = true;
-        updateUserBadge();
-        renderTransacciones();
-        renderCatalogo();
-      }
+    async function calificarTx(idTx, idRec) {
+      const pts = +prompt("⭐ Califica la experiencia (1 a 5):", "5"), com = prompt("💬 Comentario:", "Excelente entrega puntual.");
+      if (!pts || pts < 1 || pts > 5) return;
+      if (useBackend) await api("/calificaciones", { method: "POST", body: JSON.stringify({ id_transaccion: idTx, id_emisor: state.currentUser.id_usuario, id_receptor: idRec, puntuacion: pts, comentario: com }) });
+      else { const u = state.usuarios.find(x => x.id_usuario === idRec); u.reputacion_promedio = +((u.reputacion_promedio + pts)/2).toFixed(2); state.transacciones.find(t => t.id_transaccion === idTx).calificado = true; }
+      toast("⭐ Calificación registrada"); await refreshAll();
     }
 
     function renderTransacciones() {
-      const cont = document.getElementById("listaTransacciones");
-      if (state.transacciones.length === 0) {
-        cont.innerHTML = `<p class="text-sm text-slate-500">No hay solicitudes registradas aún. Solicita un libro desde el catálogo.</p>`;
-        return;
-      }
-      cont.innerHTML = state.transacciones.map(t => {
-        const badgeColor = {
-          Pendiente: "bg-amber-100 text-amber-800",
-          Aceptado: "bg-blue-100 text-blue-800",
-          Concretado: "bg-emerald-100 text-emerald-800",
-          Cancelado: "bg-red-100 text-red-800"
-        }[t.estatus];
-
-        let acciones = "";
-        if (t.estatus === "Pendiente") {
-          acciones = `
-            <button onclick="accionTx(${t.id_transaccion}, 'aceptar')" class="bg-teal-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Aceptar Solicitud (Propietario)</button>
-            <button onclick="accionTx(${t.id_transaccion}, 'cancelar')" class="bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">Rechazar / Cancelar</button>
-          `;
-        } else if (t.estatus === "Aceptado") {
-          acciones = `
-            <span class="text-xs font-mono bg-slate-900 text-amber-300 px-2.5 py-1 rounded">QR Entrega: ${t.codigo_qr}</span>
-            <button onclick="accionTx(${t.id_transaccion}, 'confirmar-entrega')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Escanear QR y Confirmar Entrega</button>
-            <button onclick="accionTx(${t.id_transaccion}, 'inasistencia', ${t.id_solicitante})" class="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Reportar Inasistencia</button>
-          `;
-        } else if (t.estatus === "Concretado") {
-          const receptor = state.currentUserId === t.id_solicitante ? t.id_propietario : t.id_solicitante;
-          acciones = t.calificado
-            ? `<span class="text-xs text-emerald-700 font-semibold">✓ Calificación registrada</span>`
-            : `<button onclick="calificarTx(${t.id_transaccion}, ${receptor})" class="bg-amber-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">CU_04 · Calificar Contraparte</button>`;
-        }
-
-        return `
-          <div class="border border-slate-200 rounded-xl p-4 flex flex-wrap justify-between items-center gap-4">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${badgeColor}">${t.estatus}</span>
-                <span class="text-xs text-slate-400">Transacción #${t.id_transaccion} · ${t.tipo_transaccion}</span>
-              </div>
-              <h4 class="font-bold text-slate-800">${t.libro_titulo}</h4>
-              <p class="text-xs text-slate-500">Solicitante: <strong>${t.solicitante_nombre}</strong> → Propietario: <strong>${t.propietario_nombre}</strong></p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">${acciones}</div>
-          </div>
-        `;
-      }).join("");
+      if (!state.currentUser) { $("listaTransacciones").innerHTML = ""; return; }
+      const uid = state.currentUser.id_usuario;
+      const badges = { Pendiente: "bg-amber-100 text-amber-900", Aceptado: "bg-green-200 text-green-900", Concretado: "bg-emerald-600 text-white", Cancelado: "bg-red-100 text-red-800" };
+      $("listaTransacciones").innerHTML = state.transacciones.length ? state.transacciones.map(t => {
+        const rec = uid === t.id_solicitante ? t.id_propietario : t.id_solicitante;
+        const btns = t.estatus === "Pendiente" ? `<button onclick="accionTx(${t.id_transaccion},'aceptar')" class="btn-dyn bg-green-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">✅ Aceptar</button><button onclick="accionTx(${t.id_transaccion},'cancelar')" class="btn-dyn bg-green-100 text-green-900 px-3.5 py-2 rounded-xl text-xs font-bold">✖️ Rechazar</button>`
+          : t.estatus === "Aceptado" ? `<span class="text-xs font-mono bg-green-950 text-emerald-300 px-3 py-1.5 rounded-xl">📲 ${t.codigo_qr}</span><button onclick="accionTx(${t.id_transaccion},'confirmar-entrega')" class="btn-dyn bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold">📦 Confirmar QR</button><button onclick="accionTx(${t.id_transaccion},'inasistencia',${t.id_solicitante})" class="btn-dyn bg-red-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold">⚠️ Inasistencia</button>`
+          : t.estatus === "Concretado" ? (t.calificado ? `<span class="text-xs text-green-700 font-bold">🌟 Calificado</span>` : `<button onclick="calificarTx(${t.id_transaccion},${rec})" class="btn-dyn bg-green-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">⭐ Calificar</button>`) : "";
+        return `<div class="card-dyn border border-green-200 bg-white rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+          <div><span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${badges[t.estatus]}">${t.estatus}</span> <span class="text-xs text-green-700">#${t.id_transaccion} · ${t.tipo_transaccion}</span>
+          <h4 class="font-bold text-green-950 mt-1">📖 ${t.libro_titulo}</h4><p class="text-xs text-green-800">🙋 ${t.solicitante_nombre} → 👤 ${t.propietario_nombre}</p></div>
+          <div class="flex flex-wrap items-center gap-2">${btns}</div></div>`;
+      }).join("") : `<p class="text-sm text-green-700">📭 Sin solicitudes aún. Ve al catálogo para solicitar un libro.</p>`;
     }
 
-    async function publicarNecesidad(e) {
+    function publicarNecesidad(e) {
       e.preventDefault();
-      const user = state.usuarios.find(u => u.id_usuario === state.currentUserId);
-      if (user.tipo_usuario !== "Institucion") {
-        return alert("Flujo Alterno CU_04: Acceso denegado. Cambia la sesión activa a 'Biblioteca Central UAC (Institucion)' en la barra superior.");
-      }
-      const nueva = {
-        id_institucion: state.currentUserId,
-        titulo_requerido: document.getElementById("necTitulo").value,
-        materia_genero: document.getElementById("necMateria").value,
-        cantidad_requerida: parseInt(document.getElementById("necCantidad").value)
-      };
-      if (useBackend) {
-        await fetch(`${API_URL}/necesidades`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(nueva) });
-        await refreshAll();
-      } else {
-        nueva.nombre_oficial = user.nombre;
-        nueva.clave_cct_registro = "14PSU0045K";
-        nueva.estatus_necesidad = "Activa";
-        state.necesidades.push(nueva);
-        renderNecesidades();
-      }
-      e.target.reset();
+      requireAuth("Inicia sesión con una cuenta de Institución.", async () => {
+        const u = state.currentUser;
+        if (u.tipo_usuario !== "Institucion") return toast("🏛️ Requiere cuenta tipo 'Institución'.", false);
+        const n = { id_institucion: u.id_usuario, titulo_requerido: $("necTitulo").value, materia_genero: $("necMateria").value, cantidad_requerida: +$("necCantidad").value };
+        if (useBackend) await api("/necesidades", { method: "POST", body: JSON.stringify(n) });
+        else state.necesidades.push({ ...n, nombre_oficial: u.nombre, clave_cct_registro: "14PSU0045K" });
+        e.target.reset(); toast("🏅 Demanda institucional publicada"); await refreshAll();
+      });
     }
 
     function renderNecesidades() {
-      document.getElementById("listaNecesidades").innerHTML = state.necesidades.map(n => `
-        <div class="border border-indigo-100 bg-indigo-50/40 p-4 rounded-xl">
-          <div class="flex justify-between items-center mb-1">
-            <span class="text-xs font-bold bg-indigo-600 text-white px-2 py-0.5 rounded">Insignia Institucional · ${n.clave_cct_registro}</span>
-            <span class="text-xs font-bold text-indigo-700">${n.cantidad_requerida} ejemplares</span>
-          </div>
-          <h4 class="font-bold text-slate-900 mt-2">${n.titulo_requerido}</h4>
-          <p class="text-xs text-slate-600">${n.nombre_oficial} · ${n.materia_genero}</p>
-        </div>
-      `).join("");
+      $("listaNecesidades").innerHTML = state.necesidades.map(n => `<div class="card-dyn border border-green-200 bg-white p-4 rounded-2xl">
+        <div class="flex justify-between items-center"><span class="text-xs font-bold bg-green-800 text-white px-2.5 py-0.5 rounded-full">🏅 CCT ${n.clave_cct_registro}</span><span class="text-xs font-extrabold text-green-800 bg-green-100 px-2.5 py-0.5 rounded-full">📚 ${n.cantidad_requerida} pzas</span></div>
+        <h4 class="font-extrabold text-green-950 mt-2.5">${n.titulo_requerido}</h4><p class="text-xs text-green-800 mt-0.5">🏛️ ${n.nombre_oficial} · ${n.materia_genero}</p></div>`).join("");
     }
 
     function crearAlerta() {
-      const crit = document.getElementById("alertaInput").value.trim();
-      if (!crit) return;
-      state.alertas.push(crit);
-      document.getElementById("alertaInput").value = "";
-      document.getElementById("listaAlertas").innerHTML = state.alertas.map(a => `<li>🔔 Alerta activa para: <strong>${a}</strong></li>`).join("");
+      const c = $("alertaInput").value.trim(); if (!c) return;
+      requireAuth("Inicia sesión para recibir alertas de disponibilidad.", () => {
+        state.alertas.push(c); $("alertaInput").value = "";
+        $("listaAlertas").innerHTML = state.alertas.map(a => `<li>🔔 Alerta activa: <b>${a}</b></li>`).join("");
+        toast(`🔔 Alerta creada para "${c}"`);
+      });
     }
 
     function renderImpacto() {
-      const totalLibros = state.libros.length;
-      const concretados = state.transacciones.filter(t => t.estatus === "Concretado").length;
-      document.getElementById("statLibros").innerText = totalLibros;
-      document.getElementById("statConcretados").innerText = concretados;
-      document.getElementById("statKg").innerText = `${((totalLibros + concretados) * 0.65).toFixed(2)} kg`;
-      document.getElementById("statAhorro").innerText = `$${concretados * 450} MXN`;
+      const tot = state.libros.length, conc = state.transacciones.filter(t => t.estatus === "Concretado").length;
+      const cards = [["📚 Libros Circulares", tot, ""], ["🤝 Concretados", conc, ""], ["♻️ Residuos Evitados", ((tot+conc)*0.65).toFixed(2), " kg"], ["💰 Ahorro ODS 4", conc*450, " MXN", "$"]];
+      $("gridStats").innerHTML = cards.map(([t, val, suf, pre = ""]) => `
+        <div class="card-dyn bg-white p-5 rounded-3xl border border-green-200 shadow-sm">
+          <p class="text-xs font-bold text-green-700 uppercase">${t}</p>
+          <p class="text-3xl font-black text-green-950 mt-1">${pre}<span class="stat-num" data-target="${val}" data-dec="${String(val).includes('.') ? 2 : 0}">0</span>${suf}</p>
+        </div>`).join("");
+      document.querySelectorAll(".stat-num").forEach(el => {
+        const target = +el.dataset.target, dec = +el.dataset.dec, t0 = performance.now();
+        const tick = now => {
+          const p = Math.min((now - t0) / 550, 1);
+          el.innerText = (target * (1 - (1 - p)**3)).toFixed(dec);
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
     }
 
     init();
