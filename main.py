@@ -18,7 +18,7 @@ hash_pw = lambda p: hashlib.sha256(p.encode()).hexdigest()
 
 @app.get("/")
 def servir_frontend():
-    return FileResponse(BASE_DIR / "index.html")
+    return FileResponse(BASE_DIR / "index4.html")
 
 app = FastAPI(title="API Segunda Página v1.0", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
